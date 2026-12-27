@@ -1,0 +1,38 @@
+解决《求生之路2》Windows SRCDS开服锁SV问题 by 20Cat 使用说明
+
+【简介】
+本工具用于修复Win10或Win11系统下，使用srcds开服时服务器sv（服务器帧数）被锁定在64或512的问题。
+本工具已在Win10 21H2 LTSC、Win11 24H2上测试有效。
+
+【使用步骤】
+运行本目录内bat批处理文件，仔细阅读指示操作即可，不要改动目录内其它文件。
+
+【如何还原】
+运行本目录内bat批处理文件，按“A”进入恢复模式，仔细阅读指示操作即可。
+
+【所用软件】
+1. DPC Latency Checker 1.4.0
+https://www.softpedia.com/get/System/System-Info/DPC-Latency-Checker.shtml
+2. NSSM - the Non-Sucking Service Manager
+https://nssm.cc/
+3. SetTimerResolutionService V2
+https://forums.guru3d.com/threads/windows-timer-resolution-tool-in-form-of-system-service.376458/
+4. .NET Framework 4.0 Install Utility
+https://dotnet.microsoft.com/en-us/download/dotnet-framework/net40
+
+【技术原理】
+由于Win10和Win11修改了系统时钟精度机制，而srcds启动时申请系统时钟过程中存在问题，系统未能为其分配合适的时钟精度，导致srcds被锁最大64或512sv。并且这两种系统为了省电优化等其它原因，引入了动态系统时钟精度，并启用了HPET高精度计时器。在前面两项技术未关闭的情况下，srcds的sv会变的极其不稳定。
+本工具批处理使用系统内置的BCD引导编辑器，将以上两项技术关闭。经测试，在本人i9台式机上并未发现副作用。
+DPC Latency Checker在运行时，会在系统注入驱动，该驱动能申请合适的系统时钟精度（1ms）。但1ms的时钟精度是不够的，srcds依然会被锁512sv。
+在上述驱动正在运行的基础上，SetTimerResolutionService可以向系统申请0.5ms的最高时钟精度，srcds此时可以运行超过512sv（取决于电脑性能、系统设置等）。
+因此，本工具批处理主要进行以下步骤，来解决srcds锁sv的问题：
+1. 修改BCD引导；
+2. 通过NSSM服务安装器，将DPC Latency Checker注册为系统服务常驻后台；
+3. 使用框架4.0服务安装器将SetTimerResolutionService注册为系统服务常驻后台。
+
+【不开服情况下如何验证效果】
+右键MeasureSleep.exe，点击“以管理员身份运行”，看到 Resolution: 0.5000ms 和 slept 1.xxxxms，即可证明修改成功。
+如果电脑性能过低，或者是笔记本电脑节能开启的情况下，slept时间可能浮动很大，slept时间范围在1~2ms之内属正常。
+
+【高级用户】
+目前UP并未发现常驻全局0.5ms时钟精度有何副作用。如需要srcds.exe运行时才使用0.5ms时钟精度，请到 %ProgramFiles%\NSSM\（默认 C:\Program Files\NSSM\），将1SetTimerResolutionService.exe.ini文件前面的1去掉，然后重启即可。

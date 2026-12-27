@@ -1,0 +1,12 @@
+# Build intermediates
+*.obj
+*.exp
+*.lib
+*.pdb
+*.ilk
+
+# Runtime logs
+srcds_timer_unlock.log
+InstallUtil.InstallLog
+*.InstallLog
+*.InstallState

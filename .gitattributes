@@ -1,0 +1,7 @@
+* text=auto
+*.bat -text
+*.cmd -text
+*.exe binary
+*.dll binary
+*.png binary
+*.reg binary
