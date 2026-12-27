@@ -22,18 +22,18 @@ echo.
 
 powershell -NoProfile -Command ^
   "$os = Get-CimInstance Win32_OperatingSystem;" ^
-  "Write-Host ('[1] 系统版本       : ' + $os.Caption + ' (Build ' + $os.BuildNumber + ')');" ^
+  "Write-Host ('[1]  系统版本       : ' + $os.Caption + ' (Build ' + $os.BuildNumber + ')');" ^
   "$k = 'HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager\kernel';" ^
   "$g = (Get-ItemProperty -Path $k -Name 'GlobalTimerResolutionRequests' -ErrorAction SilentlyContinue).GlobalTimerResolutionRequests;" ^
   "$gStr = if ($null -eq $g) { '未设置 (默认)' } else { [string]$g };" ^
-  "Write-Host ('[2] Win11全局开关  : GlobalTimerResolutionRequests = ' + $gStr);" ^
+  "Write-Host ('[2]  Win11全局开关  : GlobalTimerResolutionRequests = ' + $gStr);" ^
   "$bcd = bcdedit.exe /enum '{current}' 2>&1 | Out-String;" ^
   "$bcdCode = $LASTEXITCODE;" ^
   "$flags = @('useplatformclock','useplatformtick','disabledynamictick');" ^
   "$foundFlags = @();" ^
   "foreach ($f in $flags) { if ($bcd -match ('(?im)^\s*' + $f + '\s+(\S+)')) { $foundFlags += ($f + '=' + $matches[1]) } };" ^
   "$bcdStr = if ($bcdCode -ne 0) { '读取失败 (需管理员权限)' } elseif ($foundFlags.Count -eq 0) { '原生默认 (无定时器调试条目)' } else { $foundFlags -join ', ' };" ^
-  "Write-Host ('[3] BCD 定时器项   : ' + $bcdStr);" ^
+  "Write-Host ('[3]  BCD 定时器项   : ' + $bcdStr);" ^
   "$hpet = Get-PnpDevice | Where-Object { $_.InstanceId -like 'ACPI\PNP0103\*' -or $_.FriendlyName -match '高精度事件计时器|High precision event timer' } | Select-Object -First 1;" ^
   "if ($null -eq $hpet) { $hpetStr = '未检测到设备' } else {" ^
   "  $cfg = (Get-PnpDeviceProperty -InstanceId $hpet.InstanceId -KeyName 'DEVPKEY_Device_ConfigFlags' -ErrorAction SilentlyContinue).Data;" ^
@@ -43,19 +43,19 @@ powershell -NoProfile -Command ^
   "  elseif (($cfg -band 1) -ne 0) { $hpetStr = '已禁用 (' + $hpet.Status + ')' }" ^
   "  else { $hpetStr = '已禁用或异常 (' + $hpet.Status + ')' }" ^
   "};" ^
-  "Write-Host ('[4] 设备管理器HPET : ' + $hpetStr);" ^
+  "Write-Host ('[4]  设备管理器HPET : ' + $hpetStr);" ^
   "$nssmPath = Join-Path $env:ProgramFiles 'NSSM';" ^
   "$dpclatSvc = Get-CimInstance Win32_Service -Filter 'Name=''DPCLat''' -ErrorAction SilentlyContinue;" ^
   "$dpclatPid = if ($dpclatSvc -and $dpclatSvc.ProcessId -gt 0) { [int]$dpclatSvc.ProcessId } else { -1 };" ^
   "$procNames = @(Get-CimInstance Win32_Process -ErrorAction SilentlyContinue | Where-Object { $_.Name -in @('dpclat.exe','SetTimerResolutionService.exe') -or ($_.Name -eq 'nssm.exe' -and ($_.ProcessId -eq $dpclatPid -or $_.CommandLine -match 'DPCLat|dpclat' -or ($_.ExecutablePath -and $_.ExecutablePath.StartsWith($nssmPath, [System.StringComparison]::OrdinalIgnoreCase)))) } | Select-Object -ExpandProperty Name -Unique);" ^
-  "Write-Host ('[5] 20Cat运行进程  : ' + $(if ($procNames.Count -gt 0) { $procNames -join ', ' } else { '无 (干净)' }));" ^
+  "Write-Host ('[5]  20Cat运行进程  : ' + $(if ($procNames.Count -gt 0) { $procNames -join ', ' } else { '无 (干净)' }));" ^
   "foreach ($svc in @('DPCLat','STR','dpclat_driver')) {" ^
   "  $s = Get-CimInstance Win32_Service -Filter ('Name=''' + $svc + '''') -ErrorAction SilentlyContinue;" ^
   "  if (-not $s) { $s = Get-CimInstance Win32_SystemDriver -Filter ('Name=''' + $svc + '''') -ErrorAction SilentlyContinue };" ^
   "  $st = if ($s) { $s.State + ' (已安装)' } else { '未安装 (干净)' };" ^
-  "  Write-Host ('[6] 服务/驱动 ' + $svc.PadRight(13) + ': ' + $st);" ^
+  "  Write-Host ('[6]  服务/驱动 ' + $svc.PadRight(13) + ': ' + $st);" ^
   "};" ^
-  "$known20 = @('dpclat.exe','SetTimerResolutionService.exe','1SetTimerResolutionService.exe.ini','SetTimerResolutionService.exe.ini','SetTimerResolutionService.InstallLog','SetTimerResolutionService.InstallState','nssm.exe');" ^
+  "$known20 = @('dpclat.exe','SetTimerResolutionService.exe','1SetTimerResolutionService.exe.ini','SetTimerResolutionService.exe.ini','SetTimerResolutionService.InstallLog','SetTimerResolutionService.InstallState','powerthrottling_paths.txt','nssm.exe');" ^
   "$otherNssmInDir = @(Get-CimInstance Win32_Service -ErrorAction SilentlyContinue | Where-Object { $_.Name -ne 'DPCLat' -and $_.PathName -and $_.PathName.IndexOf($nssmPath, [System.StringComparison]::OrdinalIgnoreCase) -ge 0 });" ^
   "if (-not (Test-Path -LiteralPath $nssmPath)) { $nssmStr = '不存在 (干净)' } else {" ^
   "  $items = @(Get-ChildItem -LiteralPath $nssmPath -Force -ErrorAction SilentlyContinue);" ^
@@ -71,7 +71,7 @@ powershell -NoProfile -Command ^
   "  elseif ($has20) { $nssmStr = '存在 (' + $nssmPath + ')' }" ^
   "  else { $nssmStr = '存在，仅含其他文件 (' + $nssmPath + '，卸载时将保留)' }" ^
   "};" ^
-  "Write-Host ('[7] NSSM安装目录   : ' + $nssmStr);" ^
+  "Write-Host ('[7]  NSSM安装目录   : ' + $nssmStr);" ^
   "$sys1 = Join-Path $env:WINDIR 'system32\drivers\dpclat_driver.sys';" ^
   "$sys2 = Join-Path $env:WINDIR 'system32\dpclat_driver.sys';" ^
   "$pfr = (Get-ItemProperty -Path 'HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager' -Name 'PendingFileRenameOperations' -ErrorAction SilentlyContinue).PendingFileRenameOperations;" ^
@@ -79,7 +79,7 @@ powershell -NoProfile -Command ^
   "if ($pfr) { for ($i = 0; $i -lt $pfr.Length - 1; $i += 2) { if ($pfr[$i] -match 'dpclat_driver\.sys$' -and [string]::IsNullOrEmpty($pfr[$i + 1])) { $pendingSys = $true } } };" ^
   "$sysFound = @(); if (Test-Path -LiteralPath $sys1) { $sysFound += 'system32\drivers\dpclat_driver.sys' }; if (Test-Path -LiteralPath $sys2) { $sysFound += 'system32\dpclat_driver.sys' };" ^
   "$sysStr = if ($sysFound.Count -eq 0) { '不存在 (干净)' } elseif ($pendingSys) { '存在，已登记重启前自动删除 (' + ($sysFound -join ', ') + ')' } else { '存在 (' + ($sysFound -join ', ') + ')' };" ^
-  "Write-Host ('[8] 内核驱动文件   : ' + $sysStr);" ^
+  "Write-Host ('[8]  内核驱动文件   : ' + $sysStr);" ^
   "$otherAnyNssm = @(Get-CimInstance Win32_Service -ErrorAction SilentlyContinue | Where-Object { $_.PathName -match 'nssm' -and $_.Name -ne 'DPCLat' });" ^
   "$evList = @();" ^
   "if (Test-Path 'HKLM:\SYSTEM\CurrentControlSet\Services\EventLog\Application\STR') { $evList += 'EventLog\STR' };" ^
@@ -87,13 +87,19 @@ powershell -NoProfile -Command ^
   "if ((Test-Path 'HKCU:\Software\Thesycon') -or (Test-Path 'HKLM:\SOFTWARE\Thesycon') -or (Test-Path 'HKLM:\SOFTWARE\WOW6432Node\Thesycon')) { $evList += 'Thesycon注册表' };" ^
   "$bcdBakDir = Join-Path ($env:SystemDrive + '\') 'BCDBackup';" ^
   "if (Test-Path -LiteralPath $bcdBakDir) { $evList += $bcdBakDir };" ^
-  "Write-Host ('[9] 其他残留项     : ' + $(if ($evList.Count -gt 0) { $evList -join ', ' } else { '无 (干净)' }));"
+  "Write-Host ('[9]  其他残留项     : ' + $(if ($evList.Count -gt 0) { $evList -join ', ' } else { '无 (干净)' }));" ^
+  "$ptOut = powercfg.exe /powerthrottling list 2>&1 | Out-String;" ^
+  "$ptCode = $LASTEXITCODE;" ^
+  "$ptPaths = @();" ^
+  "if ($ptCode -eq 0) { foreach ($m in [regex]::Matches($ptOut, '(?i)([A-Z]:\\[^\r\n]*?\\srcds\.exe)')) { $v = $m.Groups[1].Value.Trim(); if ($ptPaths -notcontains $v) { $ptPaths += $v } } };" ^
+  "$ptStr = if ($ptCode -ne 0) { '读取失败 (需管理员权限)' } elseif ($ptPaths.Count -eq 0) { '未设置 (默认)' } else { '已配置 (' + ($ptPaths -join '; ') + ')' };" ^
+  "Write-Host ('[10] srcds免电源节流: ' + $ptStr);"
 
 echo.
 echo ====================================================================
 echo   请选择操作：
 echo   [1] 刷新查看当前状态（纯只读）
-echo   [2] 一键彻底卸载 20Cat 旧方案（零残留 + 还原BCD + 重新启用HPET）
+echo   [2] 一键彻底卸载 20Cat 方案（零残留 + 还原BCD/Win11开关/免节流 + 启用HPET）
 echo   [0] 退出
 echo ====================================================================
 echo.
@@ -113,10 +119,11 @@ echo 即将执行以下【彻底卸载与原生还原】步骤：
 echo   1. 停止 DPCLat / STR / dpclat_driver 服务与驱动，并仅结束 20Cat 驻留进程；
 echo   2. 彻底注销上述 3 个服务与内核驱动；
 echo   3. 删除 system32\drivers\dpclat_driver.sys（若正被内核占用则可靠登记重启前删除）；
-echo   4. 安全清理 %ProgramFiles%\NSSM 中的 20Cat 文件（若目录无其他文件则删除目录）及 %SystemDrive%\BCDBackup；
+echo   4. 还原 srcds.exe 电源节流设置，安全清理 %ProgramFiles%\NSSM 中的 20Cat 文件及 %SystemDrive%\BCDBackup；
 echo   5. 清理 EventLog\Application\STR、Thesycon 注册表及（无其他 NSSM 服务时的）EventLog\Application\NSSM；
 echo   6. 删除 BCD 中的 useplatformclock / useplatformtick / disabledynamictick（恢复 Windows 原生默认）；
-echo   7. 自动重新启用设备管理器中的“高精度事件计时器 (HPET)”并核验状态；
+echo   7. 删除 Win11 全局定时器开关 GlobalTimerResolutionRequests（恢复系统默认）；
+echo   8. 自动重新启用设备管理器中的“高精度事件计时器 (HPET)”并核验状态；
 echo   * 本脚本绝不触碰你的系统 PATH 环境变量，也不影响其他 NSSM 服务！
 echo.
 set "CONFIRM="
@@ -126,7 +133,7 @@ if defined CONFIRM set "CONFIRM=%CONFIRM:"=%"
 if /i not "%CONFIRM%"=="YES" goto SHOW_STATUS
 
 echo.
-echo [步骤 1/7] 停止服务、内核驱动并结束 20Cat 驻留进程 ...
+echo [步骤 1/8] 停止服务、内核驱动并结束 20Cat 驻留进程 ...
 sc stop DPCLat >nul 2>&1
 sc stop STR >nul 2>&1
 sc stop dpclat_driver >nul 2>&1
@@ -139,7 +146,7 @@ powershell -NoProfile -Command ^
 timeout /t 1 /nobreak >nul
 sc stop dpclat_driver >nul 2>&1
 
-echo [步骤 2/7] 注销 DPCLat / STR / dpclat_driver 服务与内核驱动 ...
+echo [步骤 2/8] 注销 DPCLat / STR / dpclat_driver 服务与内核驱动 ...
 if exist "%ProgramFiles%\NSSM\nssm.exe" (
     "%ProgramFiles%\NSSM\nssm.exe" remove DPCLat confirm >nul 2>&1
 )
@@ -148,16 +155,17 @@ sc delete STR >nul 2>&1
 sc delete dpclat_driver >nul 2>&1
 timeout /t 1 /nobreak >nul
 
-echo [步骤 3/7] 删除内核驱动文件 dpclat_driver.sys ...
+echo [步骤 3/8] 删除内核驱动文件 dpclat_driver.sys ...
 call :DeleteFileOrSchedule "%windir%\system32\drivers\dpclat_driver.sys"
 call :DeleteFileOrSchedule "%windir%\system32\dpclat_driver.sys"
 
-echo [步骤 4/7] 安全清理 20Cat 安装目录文件与旧 BCD 备份 ...
+echo [步骤 4/8] 还原 srcds.exe 电源节流并安全清理 20Cat 目录与旧 BCD 备份 ...
+call :ResetSrcdsPowerThrottling
 call :CleanupNssmDir
 if exist "InstallUtil.InstallLog" del /f /q "InstallUtil.InstallLog" >nul 2>&1
 if exist "%SystemDrive%\BCDBackup" rd /s /q "%SystemDrive%\BCDBackup" >nul 2>&1
 
-echo [步骤 5/7] 清理 EventLog 与 Thesycon 注册表残留 ...
+echo [步骤 5/8] 清理 EventLog 与 Thesycon 注册表残留 ...
 reg delete "HKLM\SYSTEM\CurrentControlSet\Services\EventLog\Application\STR" /f >nul 2>&1
 reg delete "HKCU\Software\Thesycon" /f >nul 2>&1
 reg delete "HKLM\SOFTWARE\Thesycon" /f >nul 2>&1
@@ -166,12 +174,15 @@ powershell -NoProfile -Command ^
   "$other = Get-CimInstance Win32_Service -ErrorAction SilentlyContinue | Where-Object { $_.PathName -match 'nssm' -and $_.Name -ne 'DPCLat' };" ^
   "if (-not $other) { Remove-Item 'HKLM:\SYSTEM\CurrentControlSet\Services\EventLog\Application\NSSM' -Force -ErrorAction SilentlyContinue }" >nul 2>&1
 
-echo [步骤 6/7] 清除三项 BCD 定时器调试参数（恢复原生默认）...
+echo [步骤 6/8] 清除三项 BCD 定时器调试参数（恢复原生默认）...
 bcdedit.exe /deletevalue useplatformclock >nul 2>&1
 bcdedit.exe /deletevalue useplatformtick >nul 2>&1
 bcdedit.exe /deletevalue disabledynamictick >nul 2>&1
 
-echo [步骤 7/7] 重新启用设备管理器中的“高精度事件计时器 (HPET)” ...
+echo [步骤 7/8] 还原 Win11 全局定时器注册表开关 ...
+reg delete "HKLM\SYSTEM\CurrentControlSet\Control\Session Manager\kernel" /v GlobalTimerResolutionRequests /f >nul 2>&1
+
+echo [步骤 8/8] 重新启用设备管理器中的“高精度事件计时器 (HPET)” ...
 powershell -NoProfile -Command ^
   "$hpet = Get-PnpDevice | Where-Object { $_.InstanceId -like 'ACPI\PNP0103\*' -or $_.FriendlyName -match '高精度事件计时器|High precision event timer' } | Select-Object -First 1;" ^
   "if (-not $hpet) { Write-Host '  未找到 HPET 设备，跳过。'; exit 0 };" ^
@@ -190,12 +201,22 @@ powershell -NoProfile -Command ^
 echo.
 echo ====================================================================
 echo   彻底卸载完成！请【重启电脑】使 BCD、内核驱动与 HPET 彻底恢复原生状态。
-echo   重启后可再次打开本工具选 [1] 确认所有 9 项均已恢复“干净/默认/OK”。
+echo   重启后可再次打开本工具选 [1] 确认所有 10 项均已恢复“干净/默认/OK”。
 echo   详细说明与故障排查请参阅 docs\README.md 与 docs\使用教程.md。
 echo ====================================================================
 echo.
 pause
 goto SHOW_STATUS
+
+:ResetSrcdsPowerThrottling
+powershell -NoProfile -Command ^
+  "$paths = New-Object System.Collections.Generic.HashSet[string]([System.StringComparer]::OrdinalIgnoreCase);" ^
+  "$rec = Join-Path $env:ProgramFiles 'NSSM\powerthrottling_paths.txt';" ^
+  "if (Test-Path -LiteralPath $rec) { foreach ($ln in (Get-Content -LiteralPath $rec -ErrorAction SilentlyContinue)) { $t = $ln.Trim(); if ($t) { [void]$paths.Add($t) } } };" ^
+  "$out = powercfg.exe /powerthrottling list 2>&1 | Out-String;" ^
+  "if ($LASTEXITCODE -eq 0) { foreach ($m in [regex]::Matches($out, '(?i)([A-Z]:\\[^\r\n]*?\\srcds\.exe)')) { [void]$paths.Add($m.Groups[1].Value.Trim()) } };" ^
+  "foreach ($p in $paths) { $null = powercfg.exe /powerthrottling reset /path $p 2>&1; if ($LASTEXITCODE -eq 0) { Write-Host ('  已还原电源节流: ' + $p) } }"
+goto :EOF
 
 :CleanupNssmDir
 if not exist "%ProgramFiles%\NSSM" goto :EOF
@@ -205,6 +226,7 @@ call :DeleteFileOrSchedule "%ProgramFiles%\NSSM\1SetTimerResolutionService.exe.i
 call :DeleteFileOrSchedule "%ProgramFiles%\NSSM\SetTimerResolutionService.exe.ini"
 call :DeleteFileOrSchedule "%ProgramFiles%\NSSM\SetTimerResolutionService.InstallLog"
 call :DeleteFileOrSchedule "%ProgramFiles%\NSSM\SetTimerResolutionService.InstallState"
+call :DeleteFileOrSchedule "%ProgramFiles%\NSSM\powerthrottling_paths.txt"
 set "OTHER_NSSM_IN_DIR=0"
 for /f "usebackq delims=" %%C in (`powershell -NoProfile -Command "$p = Join-Path $env:ProgramFiles 'NSSM'; $o = @(Get-CimInstance Win32_Service -ErrorAction SilentlyContinue | Where-Object { $_.Name -ne 'DPCLat' -and $_.PathName -and $_.PathName.IndexOf($p, [System.StringComparison]::OrdinalIgnoreCase) -ge 0 }); Write-Output $o.Count" 2^>nul`) do set "OTHER_NSSM_IN_DIR=%%C"
 if "%OTHER_NSSM_IN_DIR%"=="0" goto DeleteNssmExe
