@@ -7,18 +7,12 @@
 ![Game](https://img.shields.io/badge/Game-Left%204%20Dead%202-B22222?style=flat-square)
 ![HPET](https://img.shields.io/badge/HPET-Auto%20Toggle-2E8B57?style=flat-square)
 
-A fixed edition of the 20Cat SV-unlock toolkit for **Windows 10 / 11 Left 4 Dead 2 SRCDS admins**. Double-click `解决《求生之路2》Windows SRCDS开服锁SV问题.bat` in the repository root to configure or recover in one click, or run [环境检测与旧方案卸载工具.bat](../环境检测与旧方案卸载工具.bat) for a 10-item read-only audit and zero-leftover uninstall.
+A fixed edition of the 20Cat SV-unlock toolkit for **Windows 10 / 11 Left 4 Dead 2 SRCDS admins**, built to solve these common pain points:
 
----
+- **SV cap & background throttling**: Windows 10 / 11 timer quantization locks SRCDS server FPS (SV) at `64` or `512` while dynamic tick and HPET add heavy frame jitter; on Windows 11, minimizing or backgrounding the `srcds.exe` console triggers power throttling and drops SV back to `64`.
+- **Legacy script hazards & leftover cleanup**: The original 20Cat package risked wiping system `PATH` via `SystemVaribleFix.reg`, lacked automatic HPET toggling, blocked recovery if installer files were deleted, and made it hard to verify or cleanly remove leftover services, kernel drivers, and registry entries.
 
-## Problems Solved
-
-| Audience/Scenario | Common Pain Point | How This Tool Solves It |
-| :--- | :--- | :--- |
-| **Win10 / Win11 Server Admins** | Windows timer quantization locks SRCDS server FPS (SV) at `64` or `512`, while dynamic tick and HPET cause heavy frame jitter | **One-Click Setup + Auto-HPET Disable**: Backs up and configures the 3 BCD timer entries, installs `DPCLat` and `STR` services to lock `0.5 ms` resolution, and disables HPET automatically |
-| **Windows 11 Server Admins** | Minimizing or backgrounding the `srcds.exe` console on Windows 11 triggers power throttling and drops SV back to `64` | **Integrated Win11 Automation**: Automatically sets `GlobalTimerResolutionRequests = 1` and exempts `srcds.exe` via `powercfg` (auto-scanning running processes and Steam libraries, plus drag-and-drop menu `[P]`) |
-| **Original 20Cat Users** | The legacy script could import `SystemVaribleFix.reg` and wipe system `PATH`, required manual HPET toggling, and broke recovery if installer files were deleted | **Full Legacy Bug Fixes**: Permanently disables `SystemVaribleFix.reg` (never touches `PATH`), keeps Recovery Mode `[A]` usable even without `所用软件/`, and enforces GBK + CRLF batch encoding |
-| **Auditing & Clean Removal** | Hard to tell which OS settings were altered, or uninstalling leaves behind orphaned services, kernel drivers, or registry keys | **10-Item Read-Only Audit + Clean Uninstall**: Inspects all 10 system states safely on launch; uninstall stops only 20Cat processes (sparing other NSSM services), cleans locked kernel drivers on reboot, and restores BCD, HPET, and power throttling |
+Double-click `解决《求生之路2》Windows SRCDS开服锁SV问题.bat` in the repository root to configure, manage power-throttling exemptions, or recover in one click, or run [环境检测与旧方案卸载工具.bat](../环境检测与旧方案卸载工具.bat) for a 10-item read-only audit and zero-leftover uninstall.
 
 ---
 
@@ -36,7 +30,7 @@ A fixed edition of the 20Cat SV-unlock toolkit for **Windows 10 / 11 Left 4 Dead
 ### Diagnostics & Safe Removal: 10-Item Check & Zero-Leftover Uninstall
 - **10-Item Read-Only Health Check**: Running [环境检测与旧方案卸载工具.bat](../环境检测与旧方案卸载工具.bat) inspects OS version, Win11 timer switch, BCD, HPET, 20Cat processes, services/driver, `NSSM` folder, driver file, registry leftovers, and `srcds.exe` power throttling without modifying anything.
 - **Zero-Leftover Cleanup**: Both Recovery Mode (`[A]`) and the standalone uninstaller stop only 20Cat processes/files (preserving unrelated NSSM services and user files), schedule locked `dpclat_driver.sys` deletion on reboot via Windows `MoveFileEx`, clean registry keys, and restore every modified OS setting.
-- **Safety Hardening**: Permanently disables `SystemVaribleFix.reg` import so system `PATH` is never overwritten; all `.bat` files use GBK + CRLF protected by `.gitattributes`.
+- **Safety Hardening**: Permanently disables `SystemVaribleFix.reg` import so system `PATH` is never overwritten; Recovery Mode (`[A]`) remains usable even if `所用软件/` was removed; all `.bat` files use GBK + CRLF protected by `.gitattributes`.
 
 ---
 
